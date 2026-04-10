@@ -1,0 +1,59 @@
+# =============================================================================
+# Stream Lake - Kafka Topic Configuration
+# Declarative topic definitions for documentation and tooling.
+# =============================================================================
+
+topic_prefix: retail
+bootstrap_servers: kafka:29092
+
+topics:
+  - name: retail.orders
+    description: |
+      Raw order events. Produced when a customer places an order.
+      Consumed by: Flink bronze_job
+    partitions: 3
+    replication_factor: 1
+    config:
+      retention.ms: "86400000"        # 24 hours
+      segment.bytes: "536870912"       # 512 MB
+      cleanup.policy: delete
+      compression.type: snappy
+
+  - name: retail.payments
+    description: |
+      Payment processing events tied to orders.
+      Includes payment method, currency, and status (pending/completed/failed).
+      Consumed by: Flink bronze_job
+    partitions: 3
+    replication_factor: 1
+    config:
+      retention.ms: "86400000"
+      segment.bytes: "536870912"
+      cleanup.policy: delete
+      compression.type: snappy
+
+  - name: retail.shipments
+    description: |
+      Shipment tracking events. Produced when an order is dispatched.
+      Includes carrier and estimated delivery date.
+      Consumed by: Flink bronze_job
+    partitions: 3
+    replication_factor: 1
+    config:
+      retention.ms: "86400000"
+      segment.bytes: "536870912"
+      cleanup.policy: delete
+      compression.type: snappy
+
+  - name: retail.returns
+    description: |
+      Return/refund events when a customer returns an item.
+      Includes return reason and refund amount.
+      Consumed by: Flink bronze_job
+    partitions: 3
+    replication_factor: 1
+    config:
+      retention.ms: "86400000"
+      segment.bytes: "536870912"
+      cleanup.policy: delete
+      compression.type: snappy

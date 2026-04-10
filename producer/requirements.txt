@@ -1,0 +1,6 @@
+confluent-kafka==2.4.0
+pydantic==2.6.4
+pydantic-settings==2.2.1
+faker==24.0.0
+click==8.1.7
+python-dotenv==1.0.1
