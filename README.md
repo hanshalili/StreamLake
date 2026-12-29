@@ -1,6 +1,6 @@
 # Stream Lake
 
-**Real-time streaming lakehouse pipeline** — retail events flow from a Python producer through Apache Kafka, get processed by Apache Flink across three Medallion layers, and land as ACID-compliant Apache Iceberg tables on AWS S3, queryable with standard SQL via Amazon Athena.
+**Real-time streaming lakehouse pipeline** — synthetic retail events flow from a Python producer through Apache Kafka, get processed by Apache Flink across three Medallion layers, and land as ACID-compliant Apache Iceberg tables on AWS S3, queryable with standard SQL via Amazon Athena.
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.6-231F20?style=flat-square&logo=apache-kafka&logoColor=white)
@@ -199,9 +199,8 @@ stream-lake/
 **1. Clone and configure**
 
 ```bash
-# Replace with your own fork URL after cloning
-git clone https://github.com/your-username/stream-lake.git
-cd stream-lake
+git clone https://github.com/hanshalili/StreamLake.git
+cd StreamLake
 cp .env.example .env
 # Edit .env — AWS vars can be left as placeholders for local-only testing
 ```
@@ -282,7 +281,7 @@ GROUP BY region
 ORDER BY total_revenue DESC;
 ```
 
-See [`analytics/gold_queries.sql`](analytics/gold_queries.sql) for 10 production-ready queries.
+See [`analytics/gold_queries.sql`](analytics/gold_queries.sql) for more example queries.
 
 ---
 
@@ -396,7 +395,7 @@ Iceberg's hidden partitioning eliminates the class of partition-skew bugs common
 Flink's Iceberg connector treats a bare catalog table reference as a bounded snapshot read — the job processes existing data and exits. To read new Iceberg commits continuously, a `TEMPORARY TABLE` must be declared with `'streaming'='true'` and `'monitor-interval'`. For the Gold job, the TEMPORARY TABLE also carries the WATERMARK declaration required for event-time TUMBLE windows — Iceberg sink tables cannot hold a rowtime attribute.
 
 **Why `event_id` as the Kafka message key?**
-Routing by `event_id` ensures all events for the same entity land in the same partition, preserving relative ordering. It also enables idempotent deduplication in downstream consumers where needed.
+Every event has its own `event_id`, so messages spread evenly across partitions and consumers can use the ID to remove duplicates. The trade-off is that events for the same order can land in different partitions. If order-level sequence mattered, the key would be `order_id`.
 
 **Why Bronze stores everything as strings?**
 Bronze is an immutable archive of what Kafka received. If Silver's type-casting logic has a bug, you can replay the full history from Bronze without touching Kafka. This is the canonical raw-zone pattern — parse once, preserve always.
@@ -425,25 +424,3 @@ make test-coverage
 ## License
 
 MIT — see [LICENSE](LICENSE) for details.
-
----
-
-## Resume Bullets
-
-```
-• Built Stream Lake: a real-time streaming lakehouse (Python → Kafka → PyFlink → Iceberg → Athena)
-  with end-to-end exactly-once semantics and event-time TUMBLE window aggregations
-
-• Implemented Medallion architecture (Bronze/Silver/Gold) using Apache Iceberg 1.5 on S3 with
-  AWS Glue as the metastore, enabling time-travel queries and schema evolution without crawlers
-
-• Diagnosed and resolved a PyFlink bounded-read bug: Iceberg catalog tables require a TEMPORARY
-  TABLE with streaming=true for continuous reads; bare catalog references produce single-snapshot
-  batch reads that silently exit — applied fix to both Silver and Gold jobs
-
-• Provisioned reproducible AWS infrastructure (S3, Glue, Athena, IAM) with Terraform using
-  modular design and least-privilege IAM roles; one terraform apply deploys the full stack
-
-• Containerized the producer with a non-root Docker user, added idempotent Kafka topic creation,
-  and configured ruff + pytest with 40+ unit tests covering models, generator, and producer
-```

@@ -172,6 +172,8 @@ def main() -> None:
 
     # ------------------------------------------------------------------ #
     # Aggregation queries
+    # Silver holds all four event types and each carries a total_amount, so
+    # revenue and order counts use orders only, and failure rates payments only.
     # ------------------------------------------------------------------ #
 
     statement_set = t_env.create_statement_set()
@@ -185,6 +187,7 @@ def main() -> None:
             COUNT(*)            AS order_count,
             SUM(total_amount)   AS total_revenue
         FROM silver_source
+        WHERE event_type = 'order'
         GROUP BY
             TUMBLE(event_time, INTERVAL '1' MINUTE),
             region
@@ -200,6 +203,7 @@ def main() -> None:
             AVG(total_amount)                              AS avg_order_value,
             COUNT(*)                                       AS transaction_count
         FROM silver_source
+        WHERE event_type = 'order'
         GROUP BY
             TUMBLE(event_time, INTERVAL '1' MINUTE),
             region
@@ -216,6 +220,7 @@ def main() -> None:
                 COUNT(CASE WHEN payment_status = 'failed' THEN 1 END) AS DOUBLE
             ) / NULLIF(COUNT(*), 0)                              AS failure_rate
         FROM silver_source
+        WHERE event_type = 'payment'
         GROUP BY
             TUMBLE(event_time, INTERVAL '1' MINUTE)
     """)
@@ -229,6 +234,7 @@ def main() -> None:
             SUM(total_amount)   AS revenue,
             COUNT(*)            AS order_count
         FROM silver_source
+        WHERE event_type = 'order'
         GROUP BY
             TUMBLE(event_time, INTERVAL '1' MINUTE),
             category
@@ -243,6 +249,7 @@ def main() -> None:
             COUNT(*)            AS order_count,
             AVG(total_amount)   AS avg_order_value
         FROM silver_source
+        WHERE event_type = 'order'
         GROUP BY
             TUMBLE(event_time, INTERVAL '1' MINUTE)
     """)
