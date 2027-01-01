@@ -18,5 +18,7 @@ ADD --chmod=644 --checksum=sha256:6d7a744e4027649fbb50895df9497d109f98c766a63706
     $JARS/commons-logging/commons-logging/1.3.5/commons-logging-1.3.5.jar ./
 
 WORKDIR /opt/flink
-# Volumes take over the owner of the folder they are mounted on, and Flink runs as this user.
+# Volumes take over the owner of the folder they are mounted on, and Flink does not run as root.
+USER root
 RUN mkdir /checkpoints /warehouse && chown flink:flink /checkpoints /warehouse
+USER flink
