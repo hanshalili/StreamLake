@@ -1,0 +1,60 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: pipx install uv==0.11.32
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run pytest
+
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: docker compose up --build --detach
+      - name: Wait until the first minutes are added up
+        run: timeout 300 sh -c 'until docker compose run --rm report; do sleep 15; done'
+      - name: Kill Flink's worker in the middle of its work
+        run: |
+          docker compose kill taskmanager
+          docker compose up --detach
+          sleep 120
+          docker compose run --rm report --check
+      - name: Stop everything and start it again
+        run: |
+          docker compose down
+          docker compose up --detach
+          sleep 120
+          docker compose run --rm report --check
+      - if: failure()
+        run: docker compose logs
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm --volume ./infra:/infra --workdir /infra --entrypoint sh \
+            hashicorp/terraform:1.17 -c \
+            'terraform fmt -check && terraform init -backend=false && terraform validate'
