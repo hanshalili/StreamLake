@@ -1,0 +1,90 @@
+# Kafka, a made-up shop that writes to it, and Flink, which turns the messages into tables.
+name: streamlake
+
+x-flink: &flink
+  build: flink
+  environment:
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      rest.address: jobmanager
+      taskmanager.numberOfTaskSlots: 2
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./flink:/streamlake:ro
+    - checkpoints:/checkpoints
+    - warehouse:/warehouse
+
+services:
+  kafka:
+    image: &kafka apache/kafka:4.3.2
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # There is one broker, so there can be one copy of everything.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafka:/var/lib/kafka/data
+
+  # Waits for Kafka, makes the topic and stops.
+  topic:
+    image: *kafka
+    command: >
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092
+      --create --if-not-exists --topic events --partitions 4
+    depends_on:
+      - kafka
+
+  shop:
+    build: .
+    command: python -m streamlake.shop
+    environment:
+      KAFKA: kafka:9092
+    depends_on:
+      topic:
+        condition: service_completed_successfully
+
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports:
+      - 127.0.0.1:8081:8081
+
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    depends_on:
+      - jobmanager
+
+  # Hands the pipeline to Flink and stops.
+  pipeline:
+    <<: *flink
+    command: /streamlake/submit.sh
+    depends_on:
+      taskmanager:
+        condition: service_started
+      topic:
+        condition: service_completed_successfully
+
+  # Not started with the others: docker compose run --rm report
+  report:
+    build: .
+    entrypoint: python -m streamlake.report
+    profiles:
+      - report
+    volumes:
+      - warehouse:/warehouse:ro
+
+volumes:
+  checkpoints:
+  kafka:
+  warehouse:
