@@ -1,12 +1,28 @@
+[project]
+name = "streamlake"
+version = "1.0.0"
+description = "Follows a made-up shop live: Kafka, Flink and Iceberg tables"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["confluent-kafka>=2.16", "duckdb>=2.0", "pyiceberg[pyarrow]>=0.12"]
+
+[dependency-groups]
+dev = [
+    "pyiceberg[sql-sqlite]>=0.12.0",
+    "pytest>=9",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-log_level = "INFO"
-addopts = "--tb=short"
 
 [tool.ruff]
-target-version = "py39"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
-ignore = ["E501"]
+select = ["B", "C4", "E", "F", "I", "PT", "RET", "RUF", "SIM", "UP"]

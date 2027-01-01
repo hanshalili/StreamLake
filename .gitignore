@@ -1,34 +1,11 @@
-# Python
 __pycache__/
-*.py[cod]
-*.pyo
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
-*.egg-info/
-dist/
-build/
 .venv/
-venv/
 
-# Environment
+# Keys
 .env
 
-# Terraform
-infra/.terraform/
-infra/.terraform.lock.hcl
-infra/terraform.tfvars
-infra/*.tfplan
-*.tfstate
-*.tfstate.backup
-
-# Flink
-flink/lib/*.jar
-
-# macOS
-.DS_Store
-
-# IDE
-.idea/
-.vscode/
-*.swp
+# Terraform keeps what it has made here
+.terraform/
+*.tfstate*
