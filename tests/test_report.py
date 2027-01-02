@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pyarrow as pa
@@ -70,14 +70,14 @@ def rows_of_minute(minute):
         event["event_time"] = start + timedelta(seconds=10 * number)
         event["order_id"] = str(minute)
         event["kafka_partition"] = 0
-        event["kafka_offset"] = 4 * minute + number
+        event["kafka_offset"] = 4 * (minute - 1) + number
     payloads = [*(json.dumps(event, default=str) for event in events), '{"event_id": "cut']
     return {
         "bronze.messages": [
             {
-                "arrived_at": start,
+                "arrived_at": datetime.now(UTC).replace(tzinfo=None),
                 "kafka_partition": 0,
-                "kafka_offset": 4 * minute + number,
+                "kafka_offset": 4 * (minute - 1) + number,
                 "payload": payload,
             }
             for number, payload in enumerate(payloads)
@@ -149,13 +149,14 @@ def test_there_is_nothing_to_read_before_the_first_minute_is_over(tmp_path, publ
 
 def test_good_tables_pass_every_check(lake, capsys):
     assert check(lake)
-    assert capsys.readouterr().out.count("ok ") == 4
+    assert capsys.readouterr().out.count("ok ") == 5
 
 
 @pytest.mark.parametrize(
     ("damage", "noticed_by"),
     [
         ("DELETE FROM bronze.messages WHERE kafka_offset = 7", "in bronze exactly once"),
+        ("DELETE FROM bronze.messages WHERE kafka_offset = 0", "in bronze exactly once"),
         ("INSERT INTO bronze.messages FROM bronze.messages LIMIT 1", "in bronze exactly once"),
         ("DELETE FROM silver.events WHERE event_id = '2-1'", "in silver exactly once"),
         ("INSERT INTO silver.events FROM silver.events LIMIT 1", "in silver exactly once"),
@@ -168,6 +169,7 @@ def test_good_tables_pass_every_check(lake, capsys):
         ("DELETE FROM gold.sales_per_minute WHERE minute(minute_start) = 1", "sales per minute"),
         ("UPDATE gold.payments_per_minute SET failed = 1", "payments per minute add up"),
         ("INSERT INTO gold.payments_per_minute FROM gold.payments_per_minute", "payments per"),
+        ("UPDATE bronze.messages SET arrived_at = arrived_at - INTERVAL 1 MINUTE", "half a minute"),
     ],
 )
 def test_damage_is_noticed(lake, capsys, damage, noticed_by):
