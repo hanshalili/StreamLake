@@ -73,7 +73,7 @@ each message once and keeps four tables up to date.
 | `gold.sales_per_minute` | Orders and their value, by region and category |
 | `gold.payments_per_minute` | Payments, failures and money received, by method |
 
-**Nothing is lost or counted twice.** Every 30 seconds Flink saves how far it has read and publishes
+**Nothing is lost or counted twice.** Every 20 seconds Flink saves how far it has read and publishes
 the new rows with it. After a crash it goes back to the last save. Crash it yourself, give it a
 minute, then compare the tables with each other:
 
@@ -90,6 +90,7 @@ ok      Every message from Kafka is in bronze exactly once
 ok      Every valid message is in silver exactly once, and nothing else is
 ok      The sales per minute add up to the orders in silver
 ok      The payments per minute add up to the payments in silver
+ok      Every message is in bronze and silver within half a minute
 ```
 
 **Late events.** Flink waits 10 seconds for stragglers before it adds up a minute. An event that

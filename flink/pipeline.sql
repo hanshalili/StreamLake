@@ -10,7 +10,7 @@
 SET 'pipeline.name' = 'streamlake';
 SET 'parallelism.default' = '2';
 SET 'table.local-time-zone' = 'UTC';
-SET 'execution.checkpointing.interval' = '30 s';
+SET 'execution.checkpointing.interval' = '20 s';
 SET 'execution.checkpointing.dir' = 'file:///checkpoints';
 SET 'execution.checkpointing.externalized-checkpoint-retention' = 'RETAIN_ON_CANCELLATION';
 

@@ -1,6 +1,6 @@
 # One image for the made-up shop and for the report.
-FROM python:3.12-slim
-COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/
+FROM python:3.14-slim
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
